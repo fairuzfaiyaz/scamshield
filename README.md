@@ -2,7 +2,7 @@
 
 **Paste a suspicious message and find out if it looks like a scam, why, and what to do next.**
 
-### [Try it live](https://scamshield-azure.vercel.app) · [Read the case study](docs/CASE_STUDY.md) · [Run it yourself](docs/SETUP.md)
+### [Try it live](https://scamshield-azure.vercel.app) · [Read the case study](docs/CASE_STUDY.md) · [Study guide](docs/STUDY_GUIDE.md) · [Run it yourself](docs/SETUP.md)
 
 ![A fake parcel text checked by ScamShield. A red panel says "This looks like a scam", next to three steps to take and the five warning signs found.](docs/images/result.png)
 
@@ -86,5 +86,5 @@ Open http://localhost:3000. [The setup guide](docs/SETUP.md) covers the AI key, 
 frontend/   the website (Next.js)
 backend/    the checker (FastAPI) and its tests
 n8n/        the two automations, ready to import
-docs/       case study, setup guide and screenshots
+docs/       case study, study guide, setup guide and screenshots
 ```
