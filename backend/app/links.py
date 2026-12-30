@@ -74,6 +74,7 @@ class Link:
     is_ip: bool = False
     has_userinfo: bool = False
     problems: list[str] = field(default_factory=list)
+    serious: bool = False
 
 
 def find_links(text: str) -> list[Link]:
@@ -126,6 +127,20 @@ def find_links(text: str) -> list[Link]:
             )
         )
     return found
+
+
+def host_key(host: str) -> str:
+    return host.lower().removeprefix("www.")
+
+
+def hosts_to_block(urls: list[str]) -> set[str]:
+    """Turn a feed of scam links into sites, leaving out big shared sites that scammers merely use."""
+    out = set()
+    for url in urls:
+        for link in find_links(url.strip())[:1]:
+            if link.kind == "link" and link.domain not in SHORTENERS and not any(is_official(link, b) for b in BRANDS):
+                out.add(host_key(link.host))
+    return out
 
 
 def is_official(link: Link, brand: str) -> bool:

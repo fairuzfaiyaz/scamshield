@@ -2,11 +2,33 @@
 
 import re
 
-from .links import (BRANDS, RISKY_SUFFIXES, SHORTENERS, SPOKEN, find_links, imitated_brand,
+from .links import (BRANDS, RISKY_SUFFIXES, SHORTENERS, SPOKEN, find_links, host_key, imitated_brand,
                     is_official, mentioned_brands)
 from .rules import RULES, find_evidence
 
 HIGH, MEDIUM = 60, 25
+
+# What a report is filed under. The first match wins, so specific tricks come before general ones.
+KINDS = [
+    ("new_number", "Family member on a new number"),
+    ("safe_account", "Fake bank or police call to move money"),
+    ("remote_access", "Fake tech support"),
+    ("inheritance", "Inheritance or shared fortune"),
+    ("job", "Fake job"),
+    ("investment", "Fake investment"),
+    ("stranger_invest", "Fake investment"),
+    ("unseen_deposit", "Fake rental or sale"),
+    ("stranded", "Fake emergency"),
+    ("gift_card", "Gift card request"),
+    ("prize", "Fake prize"),
+    ("callback", "Fake bill or refund"),
+    ("lookalike", "Pretending to be a company"),
+    ("fee", "Fake fee or fine"),
+    ("credentials", "Stealing passwords or codes"),
+    ("crypto_payment", "Crypto or wire payment"),
+    ("known_bad", "Known scam website"),
+]
+OTHER = "Something else"
 
 COMMON_ENGLISH = set("the a an is are was be to of and in on for you your we i it this that my me have has "
                      "please hi hello with from at will can not or if".split())
@@ -17,11 +39,13 @@ def _signal(id, title, why, weight, spans):
             "evidence": [{"start": s, "end": e} for s, e in spans]}
 
 
-def _link_signals(text: str, links: list) -> list[dict]:
+def _link_signals(text: str, links: list, bad_sites: frozenset[str]) -> list[dict]:
     signals = {}
 
     def add(link, id, title, why, weight, note):
         link.problems.append(note)
+        # Only these are strong enough to name a site in a public report.
+        link.serious = link.serious or id in {"known_bad", "lookalike", "hidden_address"}
         if id in signals:
             signals[id]["evidence"].append({"start": link.start, "end": link.end})
         else:
@@ -29,6 +53,9 @@ def _link_signals(text: str, links: list) -> list[dict]:
 
     named = mentioned_brands(text)
     for link in links:
+        if link.kind == "link" and host_key(link.host) in bad_sites:
+            add(link, "known_bad", "The link is on a list of known scam sites",
+                f"“{link.host}” was reported as a scam site to OpenPhish, a public list.", 70, "Known scam site")
         fake = imitated_brand(link)
         if fake:
             name = SPOKEN.get(fake, fake)
@@ -84,13 +111,20 @@ def _advice(ids: set[str]) -> dict[str, list[str]]:
     }
 
 
-def analyze(message: str) -> dict:
+def _report(ids: set[str], links: list) -> dict:
+    """What would be saved if someone reports this message: a category, and a site only if we flagged it."""
+    kind = next((name for id, name in KINDS if id in ids), OTHER)
+    site = next((l.domain for l in links if l.kind == "link" and l.serious), None)
+    return {"kind": kind, "site": site}
+
+
+def analyze(message: str, bad_sites: frozenset[str] = frozenset()) -> dict:
     # Same-length swap, so evidence positions still match the original message.
     text = message.replace("’", "'").replace("‘", "'")
     links = find_links(text)
     signals = [_signal(r.id, r.title, r.why, r.weight, spans)
                for r in RULES if (spans := find_evidence(r, text))]
-    signals += _link_signals(text, links)
+    signals += _link_signals(text, links, bad_sites)
     ids = {s["id"] for s in signals}
 
     has_link = any(l.kind == "link" and not any(is_official(l, b) for b in BRANDS) for l in links)
@@ -119,5 +153,6 @@ def analyze(message: str) -> dict:
         "signals": signals,
         "links": [{"text": l.text, "kind": l.kind, "domain": l.domain, "problems": l.problems} for l in links],
         "advice": _advice(ids),
+        "report": _report(ids, links),
         "language_warning": not_english,
     }

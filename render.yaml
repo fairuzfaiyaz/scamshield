@@ -12,3 +12,7 @@ services:
         sync: false # Render asks you for this, so it's never in the code
       - key: PROXY_SECRET
         generateValue: true
+      - key: AUTOMATION_SECRET # n8n uses this to talk to the checker
+        generateValue: true
+      - key: DATABASE_URL # from Neon; turns on saved reports
+        sync: false

@@ -1,9 +1,25 @@
 services:
+  # A database just for your computer. Only the backend can reach it. Online, Neon does this job.
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: local-only
+    volumes:
+      - reports:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 3s
+      retries: 20
   backend:
     build: ./backend
     environment:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-}
+      AUTOMATION_SECRET: ${AUTOMATION_SECRET:-}
+      DATABASE_URL: postgresql://postgres:local-only@db/postgres
+    depends_on:
+      db:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health')"]
       interval: 5s
@@ -17,3 +33,6 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+
+volumes:
+  reports:

@@ -22,7 +22,7 @@ function setupProblem() {
   return null;
 }
 
-export async function forward(request: Request, path: string) {
+export async function forward(request: Request, path: string, method: "GET" | "POST" = "POST") {
   const problem = setupProblem();
   if (problem) {
     console.error(`Setup problem: ${problem}`);
@@ -30,14 +30,14 @@ export async function forward(request: Request, path: string) {
   }
   try {
     const res = await fetch(`${API}${path}`, {
-      method: "POST",
+      method,
       headers: {
         "Content-Type": "application/json",
         "X-Proxy-Secret": SECRET,
         // Vercel sets this itself, so visitors can't fake it. It's only used to count AI checks.
         "X-Visitor-IP": request.headers.get("x-real-ip") ?? "",
       },
-      body: await request.text(),
+      body: method === "POST" ? await request.text() : undefined,
       signal: AbortSignal.timeout(55_000),
       cache: "no-store",
     });
