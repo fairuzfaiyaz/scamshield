@@ -32,6 +32,22 @@ npm install
 npm run dev
 ```
 
+## Put it online for free
+
+**1. Render (the checker)**
+1. Open https://render.com/deploy?repo=https://github.com/fairuzfaiyaz/scamshield and sign in with GitHub.
+2. Paste your Gemini key when it asks for `GEMINI_API_KEY`, then deploy.
+3. Open the new `scamshield-api` service. Copy its address (it ends in `.onrender.com`).
+4. Open its **Environment** page and copy the value of `PROXY_SECRET`.
+
+**2. Vercel (the website)**
+1. Open https://vercel.com/new, sign in with GitHub and import `scamshield`.
+2. Set **Root Directory** to `frontend`.
+3. Add two environment variables: `API_URL` (the Render address) and `PROXY_SECRET` (the value you copied).
+4. Deploy.
+
+After this, every push to `main` updates both.
+
 ## How it works
 
 1. `frontend/` (Next.js) shows the page and sends the message to its own `/api/check` route.
@@ -57,8 +73,11 @@ With the backend running without Docker, http://localhost:8000/docs lets you try
   wrongly warned about 2 of 10 genuine ones (both since fixed). That is a tiny test, not a real accuracy figure.
 - Messages are not saved or logged by ScamShield. The AI check sends the hidden-details version to Google, which may use
   it to improve its products on the free tier. Names in unusual places can slip through, so the page shows the text first.
-- The free AI tier has daily limits.
+- Each visitor gets 10 AI checks an hour, and everyone together gets 300 a day (`backend/app/limits.py`). Visitors'
+  internet addresses are held in memory for the count and never saved.
+- The free AI tier has its own limits too.
+- Free hosting sleeps when nobody visits, so the first check can take about a minute.
 
 ## Next steps
 
-Saved anonymous reports (PostgreSQL), going online, then n8n for daily bad-link updates.
+Saved anonymous reports (PostgreSQL), then n8n for daily bad-link updates.

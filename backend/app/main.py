@@ -1,11 +1,23 @@
-from fastapi import FastAPI, HTTPException
+import hmac
+import os
+
+from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
 from . import ai
 from .analyze import analyze
+from .limits import Limiter, visitor_key
 from .redact import redact
 
 app = FastAPI(title="ScamShield API")
+limiter = Limiter()
+
+
+def website_only(x_proxy_secret: str = Header(default="")):
+    """Online, only our own website knows PROXY_SECRET. On your computer it's not set, so anyone may call."""
+    secret = os.environ.get("PROXY_SECRET", "")
+    if secret and not hmac.compare_digest(secret.encode(), x_proxy_secret.encode()):
+        raise HTTPException(403, detail="website_only")
 
 
 class CheckRequest(BaseModel):
@@ -24,7 +36,7 @@ def health():
     return {"ok": True}
 
 
-@app.post("/check")
+@app.post("/check", dependencies=[Depends(website_only)])
 def check(body: CheckRequest):
     """Check one message with the rules. It is never saved, logged or sent anywhere else."""
     result = analyze(body.message)
@@ -33,9 +45,13 @@ def check(body: CheckRequest):
     return result
 
 
-@app.post("/ai-check")
-async def ai_check(body: CheckRequest):
+@app.post("/ai-check", dependencies=[Depends(website_only)])
+async def ai_check(body: CheckRequest, x_visitor_ip: str = Header(default="")):
     """Send the redacted message to Gemini. Only called when someone presses the button."""
+    if not ai.enabled():
+        raise HTTPException(503, detail="off")
+    if not limiter.allow(visitor_key(x_visitor_ip)):
+        raise HTTPException(429, detail="limit")
     try:
         return await ai.second_opinion(redact(body.message))
     except ai.AIError as e:

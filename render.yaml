@@ -1,0 +1,14 @@
+# Tells Render how to run the checker. The website itself goes on Vercel.
+services:
+  - type: web
+    name: scamshield-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false # Render asks you for this, so it's never in the code
+      - key: PROXY_SECRET
+        generateValue: true

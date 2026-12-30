@@ -87,8 +87,10 @@ function SecondOpinion({ message, preview, opinion, onOpinion }: {
       });
       const data = await res.json();
       if (res.ok) onOpinion(data);
-      else setError(data.detail === "busy"
-        ? "The free AI checks are used up for now. Try again later. The result above still stands."
+      else setError(data.detail === "limit"
+        ? "You've reached the limit for AI checks. Try again in an hour. The result above still stands."
+        : data.detail === "busy"
+        ? "The AI is busy right now. Wait a minute and try again. The result above still stands."
         : "The AI didn't answer. Try again in a minute. The result above still stands.");
     } catch {
       setError("The AI didn't answer. Try again in a minute. The result above still stands.");
@@ -131,6 +133,11 @@ export default function Checker() {
   const input = useRef<HTMLTextAreaElement>(null);
   const length = Array.from(message).length;
 
+  // Free hosting sleeps when nobody visits, so wake the checker while people are still reading.
+  useEffect(() => {
+    fetch("/api/wake").catch(() => {});
+  }, []);
+
   useEffect(() => {
     if (checked) heading.current?.focus();
   }, [checked]);
@@ -153,11 +160,17 @@ export default function Checker() {
     setOpinion(null);
     const timer = setTimeout(() => setSlow(true), 4000);
     try {
-      const res = await fetch("/api/check", {
+      const send = () => fetch("/api/check", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message }),
       });
+      let res = await send();
+      if (res.status >= 502 && res.status <= 504) {
+        // Probably still waking up, so give it one more go.
+        await new Promise((done) => setTimeout(done, 3000));
+        res = await send();
+      }
       if (!res.ok) throw new Error(String(res.status));
       const result: Result = await res.json();
       setSituation("nothing");
