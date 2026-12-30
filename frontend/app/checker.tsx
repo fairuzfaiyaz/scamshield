@@ -89,6 +89,8 @@ function SecondOpinion({ message, preview, opinion, onOpinion }: {
       if (res.ok) onOpinion(data);
       else setError(data.detail === "limit"
         ? "You've reached the limit for AI checks. Try again in an hour. The result above still stands."
+        : data.detail === "key"
+        ? "The AI check isn't set up correctly yet: its key was refused. The result above still stands."
         : data.detail === "busy"
         ? "The AI is busy right now. Wait a minute and try again. The result above still stands."
         : "The AI didn't answer. Try again in a minute. The result above still stands.");

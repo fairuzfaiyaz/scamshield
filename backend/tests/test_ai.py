@@ -61,7 +61,9 @@ def test_request_is_private_and_well_formed(key):
 
 @pytest.mark.parametrize("response,code", [
     (httpx.Response(429), "busy"),
-    (httpx.Response(403), "failed"),
+    (httpx.Response(401), "key"),
+    (httpx.Response(403), "key"),
+    (httpx.Response(400), "failed"),
     (reply("not json"), "failed"),
     (reply({"verdict": "safe", "reasons": []}), "failed"),
     (httpx.Response(200, json={}), "failed"),
@@ -70,6 +72,18 @@ def test_bad_replies(key, response, code):
     with pytest.raises(ai.AIError) as e:
         ask(lambda _: response)
     assert e.value.code == code
+
+
+def test_key_copied_with_quotes(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", ' "abc" ')
+    seen = []
+
+    def handler(req):
+        seen.append(req.headers["x-goog-api-key"])
+        return reply({"verdict": "no_signs", "reasons": []})
+
+    ask(handler)
+    assert seen == ["abc"]
 
 
 def test_timeout(key):

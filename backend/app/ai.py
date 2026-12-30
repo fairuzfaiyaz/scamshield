@@ -33,15 +33,20 @@ SCHEMA = {
 
 
 class AIError(Exception):
-    """code is one of: off, busy, failed."""
+    """code is one of: off, key (Gemini refused our key), busy, failed."""
 
     def __init__(self, code: str):
         self.code = code
         super().__init__(code)
 
 
+def _key() -> str:
+    # Forgive quotes or spaces picked up while copying.
+    return os.environ.get("GEMINI_API_KEY", "").strip().strip("\"'").strip()
+
+
 def enabled() -> bool:
-    return bool(os.environ.get("GEMINI_API_KEY", "").strip())
+    return bool(_key())
 
 
 def _parse(data: dict) -> dict:
@@ -69,18 +74,18 @@ async def second_opinion(redacted: str, transport: httpx.AsyncBaseTransport | No
         "response_format": {"type": "text", "mime_type": "application/json", "schema": SCHEMA},
         "store": False,  # Google keeps requests by default; this turns that off
     }
-    headers = {"x-goog-api-key": os.environ["GEMINI_API_KEY"].strip(), "Api-Revision": "2026-05-20"}
+    headers = {"x-goog-api-key": _key(), "Api-Revision": "2026-05-20"}
     try:
         async with httpx.AsyncClient(timeout=30, transport=transport) as client:
             res = await client.post(URL, json=body, headers=headers)
-    except httpx.HTTPError as e:
+    except (httpx.HTTPError, UnicodeEncodeError) as e:
         raise AIError("failed") from e
     if res.status_code in (429, 503):
         raise AIError("busy")
     if res.status_code != 200:
         # The status only: never log the message or the key.
         print(f"Gemini returned status {res.status_code}", flush=True)
-        raise AIError("failed")
+        raise AIError("key" if res.status_code in (401, 403) else "failed")
     try:
         return _parse(res.json())
     except (KeyError, TypeError, ValueError, AttributeError) as e:
