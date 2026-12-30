@@ -49,8 +49,10 @@ npm run dev
 After this, every push to `main` updates both.
 
 **3. Neon (saved reports, optional)**
-1. Create a free project at https://neon.com and copy its connection string (it starts with `postgresql://`).
-2. In Render, open `scamshield-api`, then **Environment**, and add it as `DATABASE_URL`. The tables create themselves.
+1. In Vercel, open the project's **Storage** tab, create a **Neon** database on the free plan and connect it to the
+   project. If you use Neon without Vercel, create the project at https://neon.com instead.
+2. Copy the value of `DATABASE_URL` (it starts with `postgresql://`).
+3. In Render, open `scamshield-api`, then **Environment**, and add it as `DATABASE_URL`. The tables create themselves.
 
 **4. n8n (automations, optional)**
 1. In Render, add `AUTOMATION_SECRET` (a long random password) if it isn't there already.

@@ -22,16 +22,23 @@ export default function Reports() {
 
   const most = data?.kinds[0]?.count ?? 1;
   return (
-    <article className="reports">
-      <h1>Scams going around</h1>
-      {problem && <p role="alert">{problem}</p>}
-      {!data && !problem && <p role="status" className="quiet">Loading. This can take a minute if nobody has visited for a while.</p>}
+    <div className="stack">
+      <div className="intro">
+        <h1>Scams going around</h1>
+        <p>What people reported in the last 30 days.</p>
+      </div>
+      {problem && <section className="card"><p role="alert">{problem}</p></section>}
+      {!data && !problem && <section className="card"><p role="status">Loading. This can take a minute if nobody has visited for a while.</p></section>}
       {data && data.total === 0 && (
-        <p>Nobody has reported a scam in the last {data.days} days. If you&apos;ve had one, <Link href="/">check it</Link> and you&apos;ll be able to report it.</p>
+        <section className="card">
+          <h2>No reports yet</h2>
+          <p>Got a suspicious message? Check it first, then you can report it.</p>
+          <p><Link href="/">Check a message</Link></p>
+        </section>
       )}
       {data && data.total > 0 && (
-        <>
-          <p>{people(data.total)} in the last {data.days} days. Anyone can report, so treat this as a rough picture.</p>
+        <section className="card">
+          <h2>{people(data.total)}</h2>
           <ul className="bars">
             {data.kinds.map((k) => (
               <li key={k.name}>
@@ -41,19 +48,17 @@ export default function Reports() {
               </li>
             ))}
           </ul>
-          {data.sites.length > 0 && (
-            <section>
-              <h2>Addresses to avoid</h2>
-              <p>Our checks flagged these and at least two reports named them. Don&apos;t visit them.</p>
-              <dl>
-                {data.sites.map((s) => (
-                  <div key={s.name}><dt>{s.name}</dt><dd>{people(s.count)}</dd></div>
-                ))}
-              </dl>
-            </section>
-          )}
-        </>
+          <p className="note">Anyone can report, so this is only a rough guide.</p>
+        </section>
       )}
-    </article>
+      {data && data.sites.length > 0 && (
+        <section className="card">
+          <h2>Don&apos;t visit these sites</h2>
+          <ul className="sites">
+            {data.sites.map((s) => <li key={s.name}><strong>{s.name}</strong>, {people(s.count)}</li>)}
+          </ul>
+        </section>
+      )}
+    </div>
   );
 }
