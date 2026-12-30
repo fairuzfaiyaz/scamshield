@@ -25,6 +25,7 @@ def reply(answer):
 @pytest.fixture
 def key(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai, "RETRY_WAITS", [0, 0])
 
 
 @pytest.mark.parametrize("message,hidden", [
@@ -84,6 +85,11 @@ def test_key_copied_with_quotes(monkeypatch):
 
     ask(handler)
     assert seen == ["abc"]
+
+
+def test_tries_again_when_busy(key):
+    replies = [httpx.Response(503), httpx.Response(429), reply({"verdict": "scam", "reasons": []})]
+    assert ask(lambda _: replies.pop(0))["verdict"] == "scam"
 
 
 def test_timeout(key):
