@@ -1,0 +1,139 @@
+{
+  "name": "ScamShield: Monday scam alert",
+  "nodes": [
+    {
+      "id": "every-monday",
+      "name": "Every Monday",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8,
+              "triggerAtMinute": 40
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "get-weekly-summary",
+      "name": "Get Weekly Summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "url": "https://scamshield-api-yp1p.onrender.com/automation/weekly",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "only-if-there-were-reports",
+      "name": "Only If There Were Reports",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.total }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "rightValue": 0
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "email-the-alert",
+      "name": "Email The Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "sendTo": "you@example.com",
+        "subject": "=Scams reported this week: {{ $json.total }}",
+        "emailType": "text",
+        "message": "={{ 'Scams people reported to ScamShield in the last 7 days\\n\\n' + $json.kinds.map(k => k.count + ' x ' + k.name).join('\\n') + ($json.sites.length ? '\\n\\nAddresses to avoid (do not visit them)\\n' + $json.sites.map(s => s.name.replaceAll('.', '[.]') + ' (' + s.count + ' reports)').join('\\n') : '') + '\\n\\nMore: https://scamshield-azure.vercel.app/reports' }}",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every Monday": {
+      "main": [
+        [
+          {
+            "node": "Get Weekly Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Weekly Summary": {
+      "main": [
+        [
+          {
+            "node": "Only If There Were Reports",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only If There Were Reports": {
+      "main": [
+        [
+          {
+            "node": "Email The Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
