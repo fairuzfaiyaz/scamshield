@@ -1,9 +1,33 @@
 // The browser talks to our own routes, and they pass the message to FastAPI.
 // These settings stay on the server and are read when the site runs.
-const API = (process.env.API_URL ?? "http://127.0.0.1:8000").trim().replace(/\/+$/, "");
-const SECRET = (process.env.PROXY_SECRET ?? "").trim();
+
+/** Forgive common copy-and-paste slips: spaces, quotes around the value. */
+const setting = (name: string) => (process.env[name] ?? "").trim().replace(/^["']|["']$/g, "").trim();
+
+function apiAddress() {
+  const value = setting("API_URL").replace(/\/+$/, "").replace(/\/health$/, "");
+  if (!value) return process.env.VERCEL ? "" : "http://127.0.0.1:8000";
+  return /^https?:\/\//.test(value) ? value : `https://${value}`;
+}
+
+const API = apiAddress();
+const SECRET = setting("PROXY_SECRET");
+
+/** Names the setting that needs fixing, never its value. */
+function setupProblem() {
+  if (!API) return "API_URL_missing";
+  if (!URL.canParse(API)) return "API_URL_invalid";
+  if (process.env.VERCEL && !SECRET) return "PROXY_SECRET_missing";
+  if (!/^[\x21-\x7e]*$/.test(SECRET)) return "PROXY_SECRET_invalid";
+  return null;
+}
 
 export async function forward(request: Request, path: string) {
+  const problem = setupProblem();
+  if (problem) {
+    console.error(`Setup problem: ${problem}`);
+    return Response.json({ detail: problem }, { status: 500 });
+  }
   try {
     const res = await fetch(`${API}${path}`, {
       method: "POST",
