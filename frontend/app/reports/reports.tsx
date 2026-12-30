@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import Shell from "../shell";
 import type { Summary } from "../../lib/types";
 
 const people = (n: number) => `${n.toLocaleString("en")} ${n === 1 ? "report" : "reports"}`;
@@ -22,11 +23,12 @@ export default function Reports() {
 
   const most = data?.kinds[0]?.count ?? 1;
   return (
-    <div className="stack">
-      <div className="intro">
+    <Shell panel={
+      <>
         <h1>Scams going around</h1>
         <p>What people reported in the last 30 days.</p>
-      </div>
+      </>
+    }>
       {problem && <section className="card"><p role="alert">{problem}</p></section>}
       {!data && !problem && <section className="card"><p role="status">Loading. This can take a minute if nobody has visited for a while.</p></section>}
       {data && data.total === 0 && (
@@ -59,6 +61,6 @@ export default function Reports() {
           </ul>
         </section>
       )}
-    </div>
+    </Shell>
   );
 }

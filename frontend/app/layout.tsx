@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
-import "@fontsource-variable/atkinson-hyperlegible-next";
+import "@fontsource-variable/figtree";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -12,16 +11,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body>
-        <header className="site">
-          <Link href="/" className="name">ScamShield</Link>
-          <Link href="/reports">Scams going around</Link>
-        </header>
-        <main>{children}</main>
-        <footer>
-          <p>ScamShield is an automatic check and it makes mistakes. It can&apos;t tell you a message is safe. <a href="https://github.com/fairuzfaiyaz/scamshield">See how it works</a>.</p>
-        </footer>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

@@ -5,6 +5,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import type { Level, Opinion, Result, Situation } from "../lib/types";
 import { ResultIcon } from "./icons";
 import Marked from "./marked";
+import Shell from "./shell";
 
 const MAX = 5000;
 
@@ -153,16 +154,14 @@ function ResultView({ message, result, onReset }: { message: string; result: Res
 
   const quote = (start: number, end: number) => Array.from(message).slice(start, end).join("");
   return (
-    <div className="stack">
-      <button type="button" className="back" onClick={onReset}>← Check another message</button>
-
-      <section className={`answer ${level}`}>
+    <Shell tone={level} panel={
+      <>
         <ResultIcon level={level} />
-        <div>
-          <h1 ref={heading} tabIndex={-1}>{headline}</h1>
-          <p>{SUMMARY[level]}</p>
-        </div>
-      </section>
+        <h1 ref={heading} tabIndex={-1}>{headline}</h1>
+        <p>{SUMMARY[level]}</p>
+        <button type="button" className="again" onClick={onReset}>Check another message</button>
+      </>
+    }>
 
       {result.language_warning && (
         <section className="card"><p><strong>Is this in English?</strong> We only understand English for now, so don&apos;t rely on this answer.</p></section>
@@ -215,7 +214,7 @@ function ResultView({ message, result, onReset }: { message: string; result: Res
 
       {result.ai_preview !== null && !opinion && <SecondOpinion message={message} preview={result.ai_preview} onOpinion={setOpinion} />}
       {result.report && flagged && <Report message={message} report={result.report} />}
-    </div>
+    </Shell>
   );
 }
 
@@ -285,11 +284,12 @@ export default function Checker() {
     return <ResultView message={message} result={result} onReset={() => { setResult(null); setMessage(""); window.scrollTo(0, 0); }} />;
   }
   return (
-    <div className="stack">
-      <div className="intro">
+    <Shell panel={
+      <>
         <h1>Is this message a scam?</h1>
-        <p>Paste it below. We&apos;ll check it and tell you what to do.</p>
-      </div>
+        <p>Paste it here before you reply. We&apos;ll check it and tell you what to do.</p>
+      </>
+    }>
       <form className="card" onSubmit={check} noValidate>
         <div className="label">
           <label htmlFor="message">Your text, email or link</label>
@@ -315,6 +315,6 @@ export default function Checker() {
           ))}
         </div>
       </section>
-    </div>
+    </Shell>
   );
 }
